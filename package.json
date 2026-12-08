@@ -1,0 +1,14 @@
+{
+  "name": "quick-input",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:table": "node scripts/build-table.mjs",
+    "test": "node --test tests/engine.test.mjs tests/stats.test.mjs tests/storage.test.mjs tests/session.test.mjs",
+    "test:ui": "playwright test",
+    "test:all": "npm test && npm run test:ui"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.57.0"
+  }
+}
