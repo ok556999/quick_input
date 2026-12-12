@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { createEngine } from "../assets/engine.js";
+import { PASSAGES } from "../assets/lessons.js";
 
 const engine = createEngine(JSON.parse(readFileSync(new URL("../assets/data/table.json", import.meta.url), "utf8")));
 
@@ -139,4 +140,24 @@ test("word mode, streak mode, and the desktop essay layout", async ({ page }) =>
   await expect(page.getByText("空白／下頁 翻頁")).toBeVisible();
   await expect(page.getByText("當前目標")).toBeVisible();
   await expect(page.locator(".side-char")).toHaveText("今");
+});
+
+test("a later short passage can be typed through to the result", async ({ page }) => {
+  test.setTimeout(60_000);
+  const index = PASSAGES.findIndex((text) => text.startsWith("早晨去茶餐廳"));
+  const chars = [...PASSAGES[index]].filter((ch) => /\p{Script=Han}/u.test(ch));
+  await page.evaluate((essayCursor) => {
+    localStorage.setItem(
+      "sucheng.v1",
+      JSON.stringify({ settings: { essayCursor, typePunct: false } }),
+    );
+  }, index);
+  await page.getByRole("button", { name: /短文/ }).click();
+  await expect(page.getByTestId("passage")).toContainText("早晨去茶餐廳");
+  await expect(page.getByTestId("target")).toHaveText("早");
+  for (const ch of chars) await typeChar(page, ch);
+  await expect(page.getByRole("heading", { name: "本回合結果" })).toBeVisible();
+  await expect(page.getByText("這回合沒有錯字。")).toBeVisible();
+  await expect(page.locator(".badge")).toHaveText("短文");
+  await expect(page.locator(".statgrid em").nth(1)).toHaveText(`${chars.length}／${chars.length}`);
 });
