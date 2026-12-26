@@ -161,3 +161,29 @@ test("a later short passage can be typed through to the result", async ({ page }
   await expect(page.locator(".badge")).toHaveText("短文");
   await expect(page.locator(".statgrid em").nth(1)).toHaveText(`${chars.length}／${chars.length}`);
 });
+
+test("essay mode cycles onto a new short passage and can finish it", async ({ page }) => {
+  test.setTimeout(60_000);
+  const lastOriginal = PASSAGES[19];
+  const firstNew = PASSAGES[20];
+  const chars = [...firstNew].filter((ch) => /\p{Script=Han}/u.test(ch));
+  await page.evaluate(() => {
+    localStorage.setItem(
+      "sucheng.v1",
+      JSON.stringify({ settings: { essayCursor: 19, typePunct: false } }),
+    );
+  });
+  await page.getByRole("button", { name: /短文/ }).click();
+  await expect(page.getByTestId("passage")).toContainText(lastOriginal.slice(0, 8));
+  await page.getByRole("button", { name: "結束" }).click();
+  await expect(page.getByRole("heading", { name: "速成練習" })).toBeVisible();
+  await page.getByRole("button", { name: /短文/ }).click();
+  await expect(page.getByTestId("passage")).toContainText("放工後搭小巴回家");
+  await expect(page.getByTestId("target")).toHaveText("放");
+  for (const ch of chars) await typeChar(page, ch);
+  await expect(page.getByRole("heading", { name: "本回合結果" })).toBeVisible();
+  await expect(page.getByText("這回合沒有錯字。")).toBeVisible();
+  await expect(page.locator(".badge")).toHaveText("短文");
+  await expect(page.getByTestId("result-cpm")).toBeVisible();
+  await expect(page.locator(".statgrid em").nth(1)).toHaveText(`${chars.length}／${chars.length}`);
+});
